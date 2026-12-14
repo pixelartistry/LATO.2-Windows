@@ -49,6 +49,52 @@ def _orbit_eye(
     return eye, up
 
 
+class _WinGuiRenderer:
+    """Local patch for Windows: same Filament scene as OffscreenRenderer, rendered through a hidden GUI window."""
+
+    def __init__(self, width: int, height: int):
+        gui = o3d.visualization.gui
+        self._app = gui.Application.instance
+        self._app.initialize()
+        self._w, self._h = int(width), int(height)
+        self._window = self._app.create_window("lato2-render", self._w, self._h)
+        self._window.show(False)
+        self.scene = o3d.visualization.rendering.Open3DScene(self._window.renderer)
+        self._app.run_one_tick()
+
+    def setup_camera(self, fov, center, eye, up):
+        cam = self.scene.camera
+        b = self.scene.bounding_box
+        c = np.asarray(center, dtype=np.float64)
+        e = np.asarray(eye, dtype=np.float64)
+        radius = float(np.linalg.norm(b.get_extent())) * 0.5 + float(
+            np.linalg.norm(np.asarray(b.get_center()) - c)
+        )
+        dist = float(np.linalg.norm(e - c))
+        near = max(0.01, dist - radius)
+        far = dist + radius + 1.0
+        cam.set_projection(
+            float(fov),
+            self._w / self._h,
+            near,
+            far,
+            o3d.visualization.rendering.Camera.FovType.Vertical,
+        )
+        cam.look_at(
+            np.asarray(center, dtype=np.float32),
+            np.asarray(eye, dtype=np.float32),
+            np.asarray(up, dtype=np.float32),
+        )
+
+    def render_to_image(self):
+        return self._app.render_to_image(self.scene, self._w, self._h)
+
+    def render_to_depth_image(self, z_in_view_space=False):
+        return self._app.render_to_depth_image(
+            self.scene, self._w, self._h, z_in_view_space
+        )
+
+
 class WhiteModelRenderer:
     def __init__(
         self,
@@ -93,9 +139,15 @@ class WhiteModelRenderer:
 
     def _ensure_renderer(self):
         if self._renderer is None:
-            self._renderer = o3d.visualization.rendering.OffscreenRenderer(
-                self.img_res, self.img_res
-            )
+            import sys
+
+            if sys.platform == "win32":
+                # local patch: Open3D has no headless OffscreenRenderer on Windows
+                self._renderer = _WinGuiRenderer(self.img_res, self.img_res)
+            else:
+                self._renderer = o3d.visualization.rendering.OffscreenRenderer(
+                    self.img_res, self.img_res
+                )
         return self._renderer
 
     def _make_o3d_mesh(self, vertices: np.ndarray, faces: np.ndarray):
@@ -254,7 +306,12 @@ class WhiteModelRenderer:
             arr = arr.astype(np.uint8)
 
             if self.crop_to_object:
-                mask = self._object_mask_from_depth()
+                if isinstance(renderer, _WinGuiRenderer):
+                    # local patch: the GUI depth readback hangs on Windows; mask = pixels that differ from the flat background
+                    bg = np.asarray(self.bg_color, dtype=np.float32) * 255.0
+                    mask = np.abs(arr.astype(np.float32) - bg).max(axis=2) > 6.0
+                else:
+                    mask = self._object_mask_from_depth()
                 arr = self._crop_resize_to_object(arr, mask)
 
             images.append(np.ascontiguousarray(arr))

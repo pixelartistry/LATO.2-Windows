@@ -1,3 +1,5 @@
+> **Windows fork.** This fork adds a Windows installer, prebuilt CUDA extension wheels and a one-line retopology command. See [README_WINDOWS.md](README_WINDOWS.md). Everything below is the original LATO.2 readme.
+
 <div align="center">
 
 <h1>LATO.2: Factorized 3D Mesh Generation with Vertex and Topology Flow</h1>

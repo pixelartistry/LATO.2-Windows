@@ -1,0 +1,18 @@
+# Versions of the tested Windows install (Python 3.10, torch 2.11.0+cu128).
+numpy==2.2.6
+open3d==0.19.0
+trimesh==5.2.2
+opencv-python-headless==5.1.0.95
+pillow==12.3.0
+tqdm==4.70.1
+psutil==7.2.2
+ninja==1.13.2
+plyfile==1.1.5
+zstandard==0.25.0
+easydict==1.15
+huggingface_hub==2.6.0
+spconv-cu124==2.3.8
+triton-windows==3.8.0.post29
+filelock
+setuptools==78.1.0
+wheel

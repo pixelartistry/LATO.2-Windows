@@ -3,3 +3,8 @@
 ckpt/
 outputs/
 tmp/
+
+# Windows build
+.venv/
+windows/_ext/
+windows/_wheels/

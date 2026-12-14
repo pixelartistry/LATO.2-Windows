@@ -27,7 +27,7 @@ from .. import SparseTensor
 from .. import DEBUG, ATTN
 
 if ATTN == 'xformers':
-    import xformers.ops as xops
+    from . import sdpa_ops as xops  # local patch: torch SDPA instead of xformers
 elif ATTN == 'flash_attn':
     import flash_attn
 else:
