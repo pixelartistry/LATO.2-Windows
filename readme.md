@@ -1,4 +1,79 @@
-> **Windows fork.** This fork adds a Windows installer, prebuilt CUDA extension wheels and a one-line retopology command. See [README_WINDOWS.md](README_WINDOWS.md). Everything below is the original LATO.2 readme.
+# LATO.2 for Windows
+
+This is a fork of [LoHhhha/LATO.2](https://github.com/LoHhhha/LATO.2) that installs and runs on Windows with an NVIDIA GPU. The model, the weights and the method are the work of the LATO.2 authors. The fork adds an installer, prebuilt CUDA extensions and a one-line retopology command.
+
+LATO.2 turns a dense mesh, for example the output of an image-to-3D model, into a low-poly mesh with a vertex count you choose.
+
+![LATO.2 retopology of a 300k-triangle character at about 8.5k triangles](windows/example_retopo.jpg)
+
+## Install on Windows
+
+**You need**
+
+- Windows 10 or 11, 64-bit
+- An NVIDIA GPU with a current driver (tested on an RTX 5080 with 16 GB; LATO.2 itself uses about 8 GB of VRAM)
+- [Git for Windows](https://git-scm.com/download/win)
+- About 12 GB of free disk space
+
+You do not need Visual Studio, the CUDA Toolkit or conda.
+
+**1. Install uv** (it manages Python for the installer). Open PowerShell and run:
+
+```bat
+winget install --id=astral-sh.uv -e
+```
+
+Close PowerShell and open it again so that `uv` is found.
+
+**2. Download the repo**
+
+```bat
+git clone https://github.com/pixelartistry/LATO.2-Windows.git
+cd LATO.2-Windows
+```
+
+**3. Run the installer**
+
+```bat
+.\install_windows.bat
+```
+
+It creates a Python 3.10 environment in `.venv`, installs PyTorch 2.11.0 for CUDA 12.8, downloads four prebuilt CUDA extensions from this repo's [release page](https://github.com/pixelartistry/LATO.2-Windows/releases/tag/v1.0-win) and the LATO.2 checkpoints (about 3.3 GB) from Hugging Face, then runs an import test. When it ends with `Install finished`, you are done. Nothing is installed outside the repo folder.
+
+**4. Test it** with the bundled example:
+
+```bat
+.\retopo.bat assets\example_mesh\spaceman.glb 2000
+```
+
+The first run also downloads DINOv2 (about 1.2 GB). The result is `outputs\retopo\spaceman_pred.obj`.
+
+## Use on Windows
+
+```bat
+.\retopo.bat <mesh file or folder> [vertex count] [output folder]
+```
+
+```bat
+.\retopo.bat D:\models\my_character.glb 5000 D:\models\retopo
+```
+
+- Vertex count: 200 to 5000, default 2000. It is a target, not an exact number.
+- Output: `<name>_pred.obj` in the output folder (default `outputs\retopo`).
+- The result is triangles without UVs and usually has a few small holes to close in Blender.
+
+**If something goes wrong**
+
+- `uv was not found`: open a new terminal after installing uv.
+- `install_windows.bat is not recognized`: type the leading `.\` and run it from inside the `LATO.2-Windows` folder.
+- Out of memory or a very slow run: close other programs that use the GPU (ComfyUI, games, Blender renders) and try again.
+- A different Python, PyTorch or CUDA version: the prebuilt extensions only fit this setup. `.\install_windows.bat build` compiles them on your machine instead; it needs Visual Studio 2022 Build Tools and CUDA Toolkit 12.8.
+
+More detail, including measured results, what the fork changes and the licences of the prebuilt extensions (nvdiffrast is for research and evaluation use only), is in [README_WINDOWS.md](README_WINDOWS.md).
+
+---
+
+Everything below is the original LATO.2 readme. Its installation section is for Linux.
 
 <div align="center">
 
